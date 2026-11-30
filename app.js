@@ -1,4 +1,4 @@
-const APP_VERSION = 'v1.4.8';
+const APP_VERSION = 'v1.5.0';
 
 const DEFAULT_SETTINGS = {
   color: '#FF2D20',
@@ -11,6 +11,9 @@ const DEFAULT_SETTINGS = {
   dimStartTime: '22:00',
   dimEndTime: '06:00',
   dimBrightness: 30,
+  bounceEnabled: false,
+  bounceSpeed: 50,
+  bounceAmount: 16,
   gifData: '',
   gifName: '',
   gifPos: 'right',
@@ -172,6 +175,13 @@ const dimStartInput = document.getElementById('dim-start-input');
 const dimEndInput = document.getElementById('dim-end-input');
 const dimBrightnessSlider = document.getElementById('dim-brightness-slider');
 const dimBrightnessValue = document.getElementById('dim-brightness-value');
+const bounceStatusLabel = document.getElementById('bounce-status-label');
+const bounceButtons = document.querySelectorAll('#bounce-options .segment-btn');
+const bounceBody = document.getElementById('bounce-body');
+const bounceSpeedSlider = document.getElementById('bounce-speed-slider');
+const bounceSpeedValue = document.getElementById('bounce-speed-value');
+const bounceAmountSlider = document.getElementById('bounce-amount-slider');
+const bounceAmountValue = document.getElementById('bounce-amount-value');
 const brightnessSlider = document.getElementById('brightness-slider');
 const brightnessValue = document.getElementById('brightness-value');
 const zoomSlider = document.getElementById('zoom-slider');
@@ -309,15 +319,18 @@ async function checkForAppUpdate(isManual = false) {
 }
 
 function renderDigitGroup(el, text, startIndex) {
-  if (settings.font === 'float') {
+  if (settings.font === 'float' || settings.bounceEnabled) {
     el.textContent = '';
     const chars = String(text).split('');
     const offset = chars.length === 1 && startIndex === 0 ? 1 : 0;
     chars.forEach((ch, idx) => {
-      const span = document.createElement('span');
-      span.className = `float-digit d${startIndex + offset + idx}`;
-      span.textContent = ch;
-      el.appendChild(span);
+      const charWrap = document.createElement('span');
+      charWrap.className = `digit-char idx-${startIndex + offset + idx}`;
+      const glyph = document.createElement('span');
+      glyph.className = 'digit-glyph';
+      glyph.textContent = ch;
+      charWrap.appendChild(glyph);
+      el.appendChild(charWrap);
     });
   } else {
     el.textContent = text;
@@ -594,6 +607,58 @@ function applyDimSchedule(persist = true) {
   }
 
   updateEffectiveBrightness();
+
+  if (persist) {
+    saveSettings();
+  }
+}
+
+function applyBounce(persist = true) {
+  const enabled = Boolean(settings.bounceEnabled);
+  const speed = Math.min(100, Math.max(10, parseInt(settings.bounceSpeed, 10) || 50));
+  const amount = Math.min(40, Math.max(4, parseInt(settings.bounceAmount, 10) || 16));
+  settings.bounceSpeed = speed;
+  settings.bounceAmount = amount;
+
+  const durationSec = (1.2 + ((100 - speed) / 90) * 6.8).toFixed(2);
+  document.documentElement.style.setProperty('--bounce-duration', `${durationSec}s`);
+  document.documentElement.style.setProperty('--bounce-amount', `${amount}px`);
+
+  if (clockDisplay) {
+    clockDisplay.classList.toggle('bounce-active', enabled);
+  }
+
+  bounceButtons.forEach(btn => {
+    const isOnBtn = btn.dataset.bounce === 'on';
+    if (isOnBtn === enabled) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+
+  if (bounceBody) {
+    bounceBody.classList.toggle('disabled', !enabled);
+  }
+  if (bounceSpeedSlider) {
+    bounceSpeedSlider.value = speed;
+  }
+  if (bounceSpeedValue) {
+    bounceSpeedValue.textContent = `${speed}%`;
+  }
+  if (bounceAmountSlider) {
+    bounceAmountSlider.value = amount;
+  }
+  if (bounceAmountValue) {
+    bounceAmountValue.textContent = `${amount}px`;
+  }
+  if (bounceStatusLabel) {
+    bounceStatusLabel.textContent = enabled ? `${amount}px · ${speed}%` : 'Off';
+  }
+
+  lastHour = '';
+  lastMin = '';
+  updateTime();
 
   if (persist) {
     saveSettings();
@@ -1235,6 +1300,7 @@ function initUI() {
   applyFont(settings.font, false);
   applyBrightness(settings.brightness, false);
   applyDimSchedule(false);
+  applyBounce(false);
   applyZoom(settings.zoom, false);
   applyFormat(settings.format, false);
   applyTopBar(false);
@@ -1432,6 +1498,45 @@ if (dimBrightnessSlider) {
     e.stopPropagation();
     settings.dimBrightness = parseInt(e.target.value, 10) || 30;
     applyDimSchedule(true);
+    resetHideTimer();
+  });
+}
+
+bounceButtons.forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    settings.bounceEnabled = btn.dataset.bounce === 'on';
+    applyBounce(true);
+    resetHideTimer();
+  });
+});
+
+if (bounceSpeedSlider) {
+  bounceSpeedSlider.addEventListener('input', (e) => {
+    e.stopPropagation();
+    settings.bounceSpeed = parseInt(e.target.value, 10) || 50;
+    applyBounce(false);
+    resetHideTimer();
+  });
+  bounceSpeedSlider.addEventListener('change', (e) => {
+    e.stopPropagation();
+    settings.bounceSpeed = parseInt(e.target.value, 10) || 50;
+    applyBounce(true);
+    resetHideTimer();
+  });
+}
+
+if (bounceAmountSlider) {
+  bounceAmountSlider.addEventListener('input', (e) => {
+    e.stopPropagation();
+    settings.bounceAmount = parseInt(e.target.value, 10) || 16;
+    applyBounce(false);
+    resetHideTimer();
+  });
+  bounceAmountSlider.addEventListener('change', (e) => {
+    e.stopPropagation();
+    settings.bounceAmount = parseInt(e.target.value, 10) || 16;
+    applyBounce(true);
     resetHideTimer();
   });
 }

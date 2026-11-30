@@ -14,6 +14,8 @@
   --clock-weight: 400;
   --shift-x: 0px;
   --shift-y: 0px;
+  --bounce-duration: 5s;
+  --bounce-amount: 16px;
 }
 
 .keep-awake-video {
@@ -279,6 +281,44 @@ html, body {
   }
 }
 
+.digit-char {
+  display: inline-block;
+}
+
+.digit-glyph {
+  display: inline-block;
+}
+
+.clock-display.bounce-active .digit-char {
+  animation: digitBounce var(--bounce-duration) ease-in-out infinite;
+  will-change: transform;
+}
+
+.clock-display.bounce-active .digit-char.idx-0 {
+  animation-delay: 0s;
+}
+
+.clock-display.bounce-active .digit-char.idx-1 {
+  animation-delay: calc(var(--bounce-duration) * -0.25);
+}
+
+.clock-display.bounce-active .digit-char.idx-2 {
+  animation-delay: calc(var(--bounce-duration) * -0.5);
+}
+
+.clock-display.bounce-active .digit-char.idx-3 {
+  animation-delay: calc(var(--bounce-duration) * -0.75);
+}
+
+@keyframes digitBounce {
+  0%, 100% {
+    transform: translateY(calc(var(--bounce-amount) * -0.5));
+  }
+  50% {
+    transform: translateY(calc(var(--bounce-amount) * 0.5));
+  }
+}
+
 .clock-display.font-float {
   align-items: center;
   font-size: calc(clamp(6.75rem, 34.5vw, 63vh) * var(--clock-zoom));
@@ -291,36 +331,47 @@ html, body {
   align-items: center;
 }
 
-.float-digit {
-  display: inline-block;
+.clock-display.font-float .digit-char {
   line-height: 0.85;
   mix-blend-mode: screen;
 }
 
-.float-digit.d0 {
-  color: color-mix(in srgb, var(--clock-color) 84%, #000000);
-  transform: rotate(-4deg) translateY(0.02em);
+.clock-display.font-float .digit-char.idx-0 {
   margin-right: -0.11em;
   z-index: 1;
 }
 
-.float-digit.d1 {
-  color: color-mix(in srgb, var(--clock-color) 56%, #ffffff);
-  transform: rotate(3deg) translateY(-0.02em);
+.clock-display.font-float .digit-char.idx-1 {
   z-index: 2;
 }
 
-.float-digit.d2 {
-  color: color-mix(in srgb, var(--clock-color) 84%, #000000);
-  transform: rotate(-3deg) translateY(0.01em);
+.clock-display.font-float .digit-char.idx-2 {
   margin-right: -0.10em;
   z-index: 1;
 }
 
-.float-digit.d3 {
+.clock-display.font-float .digit-char.idx-3 {
+  z-index: 2;
+}
+
+.clock-display.font-float .digit-char.idx-0 .digit-glyph {
+  color: color-mix(in srgb, var(--clock-color) 84%, #000000);
+  transform: rotate(-4deg) translateY(0.02em);
+}
+
+.clock-display.font-float .digit-char.idx-1 .digit-glyph {
+  color: color-mix(in srgb, var(--clock-color) 56%, #ffffff);
+  transform: rotate(3deg) translateY(-0.02em);
+}
+
+.clock-display.font-float .digit-char.idx-2 .digit-glyph {
+  color: color-mix(in srgb, var(--clock-color) 84%, #000000);
+  transform: rotate(-3deg) translateY(0.01em);
+}
+
+.clock-display.font-float .digit-char.idx-3 .digit-glyph {
   color: color-mix(in srgb, var(--clock-color) 56%, #ffffff);
   transform: rotate(4deg) translateY(-0.01em);
-  z-index: 2;
 }
 
 .clock-display.font-float .colon {

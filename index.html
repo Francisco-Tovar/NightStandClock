@@ -68,7 +68,7 @@
           <span id="wakelock-dot" class="wakelock-dot"></span>
           <span id="wakelock-text" class="status-label">Keep-Awake Active</span>
         </div>
-        <span id="header-version-badge" class="version-badge">v1.4.8</span>
+        <span id="header-version-badge" class="version-badge">v1.5.0</span>
       </div>
       <div class="header-actions">
         <button id="fullscreen-btn" class="action-btn" type="button" aria-label="Toggle Fullscreen" title="Toggle Fullscreen">
@@ -205,6 +205,33 @@
         </div>
       </div>
 
+      <div class="setting-item full-width-sm">
+        <div class="setting-title-row">
+          <span class="setting-title">Digit Bounce</span>
+          <span id="bounce-status-label" class="setting-value">Off</span>
+        </div>
+        <div class="segmented-control" id="bounce-options">
+          <button type="button" class="segment-btn active" data-bounce="off">Off</button>
+          <button type="button" class="segment-btn" data-bounce="on">On</button>
+        </div>
+        <div id="bounce-body" class="dim-schedule-body disabled">
+          <div class="dim-brightness-row">
+            <span class="dim-time-label">Speed</span>
+            <div class="slider-wrapper">
+              <input type="range" id="bounce-speed-slider" min="10" max="100" value="50" step="5" aria-label="Digit bounce speed">
+            </div>
+            <span id="bounce-speed-value" class="setting-value">50%</span>
+          </div>
+          <div class="dim-brightness-row">
+            <span class="dim-time-label">Amount</span>
+            <div class="slider-wrapper">
+              <input type="range" id="bounce-amount-slider" min="4" max="40" value="16" step="2" aria-label="Digit bounce amount">
+            </div>
+            <span id="bounce-amount-value" class="setting-value">16px</span>
+          </div>
+        </div>
+      </div>
+
       <div class="setting-item">
         <div class="setting-title-row">
           <span class="setting-title">Pixel GIF Companion</span>
@@ -283,7 +310,7 @@
       <div class="setting-item full-width-sm">
         <div class="setting-title-row">
           <span class="setting-title">App Updates</span>
-          <span id="update-status-label" class="setting-value">v1.4.8</span>
+          <span id="update-status-label" class="setting-value">v1.5.0</span>
         </div>
         <div class="update-controls">
           <button type="button" id="check-update-btn" class="action-btn update-btn">
@@ -303,6 +330,6 @@
     </div>
   </aside>
 
-  <script src="app.js?v=1.4.8"></script>
+  <script src="app.js?v=1.5.0"></script>
 </body>
 </html>

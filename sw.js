@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nightstand-clock-v19';
+const CACHE_NAME = 'nightstand-clock-v20';
 
 const STATIC_ASSETS = [
   './',
