@@ -22,11 +22,11 @@
   position: fixed;
   bottom: 0;
   left: 0;
-  width: 1px;
-  height: 1px;
-  opacity: 0.001;
+  width: 16px;
+  height: 16px;
+  opacity: 0.01;
   pointer-events: none;
-  z-index: -1;
+  z-index: 0;
 }
 
 .border-walker-layer {
@@ -535,6 +535,11 @@ html, body {
 .wakelock-dot.active {
   background-color: #30D158;
   box-shadow: 0 0 8px rgba(48, 209, 88, 0.6);
+}
+
+.wakelock-dot.fallback {
+  background-color: #FF9F0A;
+  box-shadow: 0 0 8px rgba(255, 159, 10, 0.55);
 }
 
 .action-btn {

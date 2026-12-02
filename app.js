@@ -1,4 +1,4 @@
-const APP_VERSION = 'v1.5.0';
+const APP_VERSION = 'v1.5.1';
 
 const DEFAULT_SETTINGS = {
   color: '#FF2D20',
@@ -210,6 +210,9 @@ const updateToast = document.getElementById('update-toast');
 const updateToastText = document.getElementById('update-toast-text');
 
 let wakeLock = null;
+let wakeLockRequestInFlight = false;
+let wakeLockRetryTimer = null;
+let lastWakeLockError = '';
 let hideTimer = null;
 let lastHour = '';
 let lastMin = '';
@@ -385,40 +388,108 @@ function shiftClockPosition() {
   document.documentElement.style.setProperty('--shift-y', `${shiftY}px`);
 }
 
-function isKeepAwakeActive() {
-  const isVideoPlaying = keepAwakeVideo && !keepAwakeVideo.paused && !keepAwakeVideo.ended && keepAwakeVideo.readyState > 1;
-  return Boolean(wakeLock || isVideoPlaying);
+function isNativeWakeLockActive() {
+  return Boolean(wakeLock && !wakeLock.released);
+}
+
+function isVideoKeepAwakeActive() {
+  return Boolean(
+    keepAwakeVideo &&
+    !keepAwakeVideo.paused &&
+    !keepAwakeVideo.ended &&
+    keepAwakeVideo.readyState >= 2
+  );
+}
+
+function scheduleWakeLockRetry(delayMs) {
+  if (wakeLockRetryTimer) {
+    clearTimeout(wakeLockRetryTimer);
+  }
+  wakeLockRetryTimer = setTimeout(() => {
+    wakeLockRetryTimer = null;
+    if (document.visibilityState === 'visible' && !isNativeWakeLockActive()) {
+      requestWakeLock();
+    }
+  }, delayMs);
 }
 
 function checkKeepAwakeStatus() {
-  setWakeLockUI(isKeepAwakeActive());
+  if (isNativeWakeLockActive()) {
+    setWakeLockUI('active');
+  } else if (isVideoKeepAwakeActive()) {
+    setWakeLockUI('fallback');
+  } else {
+    setWakeLockUI('inactive');
+  }
 }
 
 async function requestWakeLock() {
-  if ('wakeLock' in navigator) {
-    try {
-      wakeLock = await navigator.wakeLock.request('screen');
-      setWakeLockUI(true);
-      wakeLock.addEventListener('release', () => {
-        wakeLock = null;
-        checkKeepAwakeStatus();
-      });
-    } catch (err) {
-      checkKeepAwakeStatus();
-    }
-  } else {
+  if (!('wakeLock' in navigator)) {
+    lastWakeLockError = 'Unsupported';
     checkKeepAwakeStatus();
+    return;
+  }
+
+  if (document.visibilityState !== 'visible') {
+    return;
+  }
+
+  if (isNativeWakeLockActive() || wakeLockRequestInFlight) {
+    checkKeepAwakeStatus();
+    return;
+  }
+
+  wakeLockRequestInFlight = true;
+  try {
+    const sentinel = await navigator.wakeLock.request('screen');
+
+    if (document.visibilityState !== 'visible') {
+      sentinel.release().catch(() => { });
+      return;
+    }
+
+    wakeLock = sentinel;
+    lastWakeLockError = '';
+    if (wakeLockRetryTimer) {
+      clearTimeout(wakeLockRetryTimer);
+      wakeLockRetryTimer = null;
+    }
+
+    checkKeepAwakeStatus();
+
+    sentinel.addEventListener('release', () => {
+      if (wakeLock === sentinel) {
+        wakeLock = null;
+      }
+      checkKeepAwakeStatus();
+      if (document.visibilityState === 'visible') {
+        scheduleWakeLockRetry(300);
+      }
+    });
+  } catch (err) {
+    lastWakeLockError = err && err.name ? err.name : 'Error';
+    checkKeepAwakeStatus();
+    if (document.visibilityState === 'visible') {
+      scheduleWakeLockRetry(3000);
+    }
+  } finally {
+    wakeLockRequestInFlight = false;
   }
 }
 
 function startVideoKeepAwake() {
-  if (keepAwakeVideo) {
-    keepAwakeVideo.play().then(() => {
-      setWakeLockUI(true);
-    }).catch(() => {
-      checkKeepAwakeStatus();
-    });
+  if (!keepAwakeVideo || document.visibilityState !== 'visible') {
+    return;
   }
+  if (isVideoKeepAwakeActive()) {
+    checkKeepAwakeStatus();
+    return;
+  }
+  keepAwakeVideo.play().then(() => {
+    checkKeepAwakeStatus();
+  }).catch(() => {
+    checkKeepAwakeStatus();
+  });
 }
 
 function enableKeepAwake() {
@@ -426,13 +497,25 @@ function enableKeepAwake() {
   startVideoKeepAwake();
 }
 
-function setWakeLockUI(active) {
-  if (active) {
+function setWakeLockUI(state) {
+  wakelockDot.classList.remove('active', 'fallback');
+  if (state === 'active') {
     wakelockDot.classList.add('active');
     wakelockText.textContent = 'Keep-Awake Active';
+    wakelockText.title = 'Screen Wake Lock API is active';
+  } else if (state === 'fallback') {
+    wakelockDot.classList.add('fallback');
+    wakelockText.textContent = lastWakeLockError === 'NotAllowedError'
+      ? 'Fallback (Low Power?)'
+      : 'Keep-Awake Fallback';
+    wakelockText.title = lastWakeLockError
+      ? `Native Wake Lock unavailable (${lastWakeLockError}); using video fallback`
+      : 'Using video fallback';
   } else {
-    wakelockDot.classList.remove('active');
     wakelockText.textContent = 'Keep-Awake Inactive';
+    wakelockText.title = lastWakeLockError
+      ? `Wake Lock inactive (${lastWakeLockError})`
+      : 'Tap screen to activate Keep-Awake';
   }
 }
 
@@ -1658,8 +1741,14 @@ document.addEventListener('pointerup', (e) => {
   }
 });
 
-document.addEventListener('fullscreenchange', updateFullscreenUI);
-document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+document.addEventListener('fullscreenchange', () => {
+  updateFullscreenUI();
+  enableKeepAwake();
+});
+document.addEventListener('webkitfullscreenchange', () => {
+  updateFullscreenUI();
+  enableKeepAwake();
+});
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
@@ -1669,11 +1758,34 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+window.addEventListener('focus', () => {
+  if (document.visibilityState === 'visible') {
+    enableKeepAwake();
+  }
+});
+
+window.addEventListener('pageshow', () => {
+  if (document.visibilityState === 'visible') {
+    enableKeepAwake();
+  }
+});
+
+window.addEventListener('orientationchange', () => {
+  if (document.visibilityState === 'visible') {
+    enableKeepAwake();
+  }
+});
+
 if (keepAwakeVideo) {
-  keepAwakeVideo.addEventListener('playing', () => setWakeLockUI(true));
-  keepAwakeVideo.addEventListener('pause', checkKeepAwakeStatus);
+  keepAwakeVideo.addEventListener('playing', checkKeepAwakeStatus);
+  keepAwakeVideo.addEventListener('pause', () => {
+    checkKeepAwakeStatus();
+    if (document.visibilityState === 'visible') {
+      setTimeout(startVideoKeepAwake, 500);
+    }
+  });
   keepAwakeVideo.addEventListener('ended', () => {
-    keepAwakeVideo.play().catch(() => { });
+    startVideoKeepAwake();
   });
 }
 
@@ -1684,15 +1796,15 @@ setInterval(shiftClockPosition, 60000);
 enableKeepAwake();
 setInterval(() => {
   if (document.visibilityState === 'visible') {
-    if (!wakeLock && 'wakeLock' in navigator) {
+    if (!isNativeWakeLockActive() && 'wakeLock' in navigator) {
       requestWakeLock();
     }
-    if (keepAwakeVideo && keepAwakeVideo.paused) {
-      keepAwakeVideo.play().catch(() => { });
+    if (!isVideoKeepAwakeActive()) {
+      startVideoKeepAwake();
     }
   }
   checkKeepAwakeStatus();
-}, 15000);
+}, 10000);
 
 setInterval(() => {
   if (document.visibilityState === 'visible') {

@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <video id="keep-awake-video" class="keep-awake-video" playsinline webkit-playsinline loop muted preload="auto">
+  <video id="keep-awake-video" class="keep-awake-video" playsinline webkit-playsinline loop muted preload="auto" disablePictureInPicture disableRemotePlayback>
     <source src="nosleep.mp4" type="video/mp4">
   </video>
 
@@ -68,7 +68,7 @@
           <span id="wakelock-dot" class="wakelock-dot"></span>
           <span id="wakelock-text" class="status-label">Keep-Awake Active</span>
         </div>
-        <span id="header-version-badge" class="version-badge">v1.5.0</span>
+        <span id="header-version-badge" class="version-badge">v1.5.1</span>
       </div>
       <div class="header-actions">
         <button id="fullscreen-btn" class="action-btn" type="button" aria-label="Toggle Fullscreen" title="Toggle Fullscreen">
@@ -310,7 +310,7 @@
       <div class="setting-item full-width-sm">
         <div class="setting-title-row">
           <span class="setting-title">App Updates</span>
-          <span id="update-status-label" class="setting-value">v1.5.0</span>
+          <span id="update-status-label" class="setting-value">v1.5.1</span>
         </div>
         <div class="update-controls">
           <button type="button" id="check-update-btn" class="action-btn update-btn">
@@ -330,6 +330,6 @@
     </div>
   </aside>
 
-  <script src="app.js?v=1.5.0"></script>
+  <script src="app.js?v=1.5.1"></script>
 </body>
 </html>
